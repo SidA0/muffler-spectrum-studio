@@ -195,3 +195,4 @@ footer { background: #0e1b23; color: var(--muted); border-top: 1px solid var(--l
 .workspace-nav a[aria-current] { color: var(--orange); border-bottom-color: var(--orange); }
 .transfer-note { margin: 0 0 18px; padding: 13px 17px; border-left: 3px solid var(--orange); background: #243039; color: #d7e4e1; font-size: 14px; line-height: 1.5; }
 @media (max-width: 640px) { .workspace-nav { gap: 20px; padding: 0 18px; } .workspace-nav a { font-size: 12px; } }
+@media(max-width:640px){.workspace-nav{flex-wrap:wrap;gap:0 16px;padding:4px 18px}.workspace-nav a{min-height:34px}}

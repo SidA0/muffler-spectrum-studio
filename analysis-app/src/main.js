@@ -408,7 +408,7 @@ $('send-to-model').addEventListener('click', () => {
     .map(bin => [bin.frequency, Number((bin.level - peak).toFixed(6))]);
   try {
     sessionStorage.setItem('ess-spectrum-transfer-v1', JSON.stringify({ version: 1, rpm: point.rpm, bins }));
-    location.assign('../index.html?from=analysis');
+    location.assign('../classic.html?from=analysis');
   } catch (error) {
     showError(`Could not open the scenario model: ${error.message}`);
   }

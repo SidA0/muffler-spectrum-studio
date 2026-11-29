@@ -1,23 +1,33 @@
-# Exhaust Spectrum Studio
+# Exhaust Sound Lab
 
-A browser-local FSAE exhaust workbench with three modes. The root `index.html` is the scenario model; `analysis/` is the measured FFT/RPM analysis; `resonator-tuning-lab.html` explores quarter-wave and Helmholtz geometry. GitHub Pages serves all three from this repository. No server-side processing is required.
+A browser-local FSAE exhaust workbench. The root `index.html` is the new three-stage Sound Lab: understand one Audacity straight-pipe FFT with a matching external dBC reading, optimize ideal frequency-band cuts, and estimate a packed straight-through muffler with quarter-wave and Helmholtz side branches. Its default is the corrected 11k straight-pipe Audacity export with a recorded **121.1 dBC peak** and a **110 dBC target**. The meter peak does not calibrate individual averaged FFT bins; its predicted output is a scenario estimate, not a measured dBC result. New imports clear that reference reading until a matching reading is entered.
+
+Existing advanced functionality remains at these routes:
+
+| Route | Preserved capabilities |
+| --- | --- |
+| `analysis/` | Excel/CSV FFT data across RPM, C weighting, RPM-to-dBC chart, 3D surface and smoothing, 300 Hz contributions, attenuation-curve import and application, advanced optimizer, CSV and Ansys exports. |
+| `classic.html` | Original four-spectrum comparison, custom frequency-map import, two perforated cone and packing controls, two Helmholtz side branches, and modeled CSV export. |
+| `resonator-tuning-lab.html` | Quarter-wave and Helmholtz geometry sweep, separate/shared layout comparison, live external-package side view, and CSV export. |
+
+GitHub Pages serves all four from this repository; calculations and uploaded files remain in the browser. The advanced analysis **Use this spectrum in the model** button still sends the selected RPM's relative spectrum to the original scenario model at `classic.html`.
 
 ## Measured analysis and handoff
 
 Use **Measured analysis** to import `.xlsx`, `.xls`, `.csv`, or `.tsv` FFT data; choose its RPM/frequency/SPL layout and weighting; inspect RPM versus dBC, the 3D surface, and leading 300 Hz bands; apply or optimize attenuation; and export CSV or Ansys inputs. Its source and tests live in `analysis-app/`. Run `npm ci`, `npm test`, and `npm run build:site` there. That build syncs the generated page into `analysis/` for GitHub Pages, using relative asset paths.
 
-The **Use this spectrum in the model** button takes the selected RPM's C-weighted bin levels, subtracts the highest bin level, and sends the relative shape through browser session storage to `index.html`. The transfer does not send the uploaded file to a server. The model starts with **After current muffler** to avoid applying packing loss twice by default; choose the actual measurement stage before interpreting the curve. The model output is a relative design scenario, not a predicted outlet dBC. The measured analysis requires calibrated source SPL for its dBC results.
+The **Use this spectrum in the model** button takes the selected RPM's C-weighted bin levels, subtracts the highest bin level, and sends the relative shape through browser session storage to `classic.html`. The transfer does not send the uploaded file to a server. The classic model starts with **After current muffler** to avoid applying packing loss twice by default; choose the actual measurement stage before interpreting the curve. The model output is a relative design scenario, not a predicted outlet dBC. The measured analysis requires calibrated source SPL for its dBC results.
 
 `resonator-tuning-lab.html` is a separate, self-contained HTML calculator for a 375 Hz quarter-wave branch, 20–50 Hz Helmholtz geometry sweep, separate-branch transmission loss, and a shared-neck chamber comparison. Its live side view treats the tube and cavity as external to the muffler, with schematic tee routing and dimension-scaled branches. It has no external dependencies and can be opened directly as a file.
 
-## What it includes
+## Classic model includes
 
 - Four 511-bin Audacity relative-level exports supplied by the project: straight pipe, free packed muffler, cone muffler, and half-outlet taped cone muffler.
 - A custom two-column frequency/level map importer and modeled CSV export.
 - Sliders for pipe and housing size, packed-section length, two perforated cones, packing and perforation assumptions, and two sealed side-branch resonators.
 - A logarithmic spectrum plot, low-frequency probe, and calculated resonator center frequencies and cavity volumes.
 
-The measured observations shown in the page are 120 dBC for the untaped cone and 115 dBC for the half-outlet taped cone at 0.5 m and 45°. The design target is 110 dBC. **The model does not predict dBC or whether a design will meet that target.** The Audacity levels are relative export levels, not a calibrated sound pressure spectrum. The taped-outlet result may include changed radiation pattern, flow, and backpressure.
+The measured observations shown in the classic page are 120 dBC for the untaped cone and 115 dBC for the half-outlet taped cone at 0.5 m and 45°. The design target is 110 dBC. **The classic model does not predict dBC or whether a design will meet that target.** The Audacity levels are relative export levels, not a calibrated sound pressure spectrum. The taped-outlet result may include changed radiation pattern, flow, and backpressure.
 
 ## Model
 
@@ -37,4 +47,4 @@ Use the site to compare candidate dimensions and identify a frequency to prototy
 - [NACA side-branch analysis](https://ntrs.nasa.gov/api/citations/19930083819/downloads/19930083819.pdf)
 - [Perforated-duct muffler study, SAE](https://saemobilus.sae.org/papers/a-basic-study-acoustic-response-non-symmetric-perforated-duct-mufflers-2011-37-0023)
 
-The scenario-model files `index.html`, `styles.css`, `studio-theme.css`, `app.js`, and `data.js` plus the built `analysis/` directory are sufficient to host the combined site on a static web host.
+The root Sound Lab uses `index.html`, `sound-lab.css`, `sound-lab.js`, and `sound-lab-data.js`. The classic model uses `classic.html`, `styles.css`, `studio-theme.css`, `app.js`, and `data.js`. Keep those files, `resonator-tuning-lab.html`, and the built `analysis/` directory together when hosting the complete site.

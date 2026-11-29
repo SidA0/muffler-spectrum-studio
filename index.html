@@ -1,121 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="sharp">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
   <meta name="theme-color" content="#0b151b">
-  <meta name="description" content="Analyze measured exhaust FFT data and explore how packing, cones, and side-branch resonators might change its spectrum. Browser-local engineering tool.">
-  <title>Scenario model | Exhaust Spectrum Studio</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="data.js"></script>
-  <script defer src="app.js"></script>
-  <link rel="stylesheet" href="studio-theme.css">
+  <meta name="description" content="Analyze an Audacity exhaust FFT, plan attenuation to a dBC goal, and model a packed straight-through muffler with two resonators.">
+  <title>Exhaust Sound Lab · FSAE Tools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="sound-lab.css"><script defer src="sound-lab-data.js"></script><script defer src="sound-lab.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="mark">E<span>·</span></span><span>EXHAUST <b>SPECTRUM</b> STUDIO</span></div>
-    <nav aria-label="Collection"><a class="studio-home" href="https://sida0.github.io/fsae-tools/">All tools</a><span class="privacy"><span aria-hidden="true">●</span> Browser-local analysis</span></nav>
-  </header>
-  <nav class="workspace-nav" aria-label="Spectrum workspaces"><a href="analysis/">01 / Measured analysis</a><a href="index.html" aria-current="page">02 / Scenario model</a><a href="resonator-tuning-lab.html">03 / Resonator tuning</a></nav>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header class="topbar"><div class="wrap navrow"><div class="brand"><span class="mark">E·</span><span>EXHAUST <b>SOUND LAB</b></span></div><nav aria-label="Main"><a href="#advanced">Advanced views</a><a href="https://sida0.github.io/fsae-tools/">All tools</a></nav></div></header>
+  <main id="main" class="wrap">
+    <div class="intro" data-enter><div><span class="overline">BROWSER-LOCAL ENGINEERING WORKBENCH / THREE STAGES</span><h1>Find the noise. Plan the cut. Model the muffler.</h1><p>Start with an Audacity straight-pipe FFT and a matching C-weighted meter reading. Then explore the frequency cuts needed to meet a goal and test a muffler concept against that spectrum.</p></div><div class="intro-stat"><span id="source-kind">BUILT-IN EXAMPLE</span><strong id="source-title">11k straight pipe</strong><small id="source-details">511 Audacity bins · 46.875 Hz spacing<br>Recorded external meter peak: 121.1 dBC</small></div></div>
+    <div class="steps" role="tablist" aria-label="Workflow stages"><button type="button" role="tab" id="tab-1" aria-controls="stage-1" aria-selected="true" class="active" data-stage="1"><span>01</span> Understand the spectrum</button><button type="button" role="tab" id="tab-2" aria-controls="stage-2" aria-selected="false" data-stage="2"><span>02</span> Plan attenuation</button><button type="button" role="tab" id="tab-3" aria-controls="stage-3" aria-selected="false" data-stage="3"><span>03</span> Model the muffler</button></div>
+    <p id="status" class="status" role="status" aria-live="polite">Built-in straight-pipe recording loaded.</p>
 
-  <main>
-    <section class="hero" aria-labelledby="page-title">
-      <div>
-        <p class="eyebrow">FSAE EXHAUST / SCENARIO MODEL</p>
-        <h1 id="page-title">Tune the low end.<br><em>Keep the flow.</em></h1>
-        <p class="hero-copy">Compare a measured frequency map with a packed muffler and two adjustable side-branch resonators. Use the result to choose a prototype, then verify it on the car. <a href="resonator-tuning-lab.html">Open the quarter-wave and Helmholtz tuning lab ↗</a></p>
-      </div>
-      <div class="target-card" aria-label="Observed sound levels and target">
-        <span class="card-kicker">MEASURED AT 0.5 M · 45°</span>
-        <div class="target-row"><span>Untaped cone</span><strong>120 <small>dBC</small></strong></div>
-        <div class="target-row"><span>Half-outlet taped</span><strong>115 <small>dBC</small></strong></div>
-        <div class="target-row target-goal"><span>Design target</span><strong>110 <small>dBC</small></strong></div>
-        <p>Measured sound levels are observations. The spectrum model below does not calculate dBC.</p>
-      </div>
+    <section id="stage-1" class="stage" role="tabpanel" aria-labelledby="tab-1">
+      <div class="sectionhead"><div><span class="overline">SOURCE → FREQUENCY MAP</span><h2>Understand the straight-pipe sound</h2></div><p>Audacity exports relative frequency levels. A matching meter reading anchors the overall sound level; the type of meter reading determines how far that anchor can be interpreted.</p></div>
+      <div class="workspace"><aside class="controls panel"><h3>Input recording</h3><label class="filepick">Load Audacity FFT (.txt, .csv, .tsv)<input id="fft-file" type="file" accept=".txt,.csv,.tsv,text/plain"></label><button class="secondary" id="restore-default" type="button">Restore built-in CBR example</button><div class="field"><label for="meter-db">External meter reading <span>dBC</span></label><input id="meter-db" type="number" min="0" max="180" step="0.1" value="121.1"></div><div class="field"><label for="meter-type">Reading type</label><select id="meter-type"><option value="peak">Peak or maximum (built-in label)</option><option value="leq">LCeq over matching FFT interval</option></select></div><div class="field"><label for="fft-weighting">FFT export weighting</label><select id="fft-weighting"><option value="z">Unweighted / Audacity default</option><option value="c">Already C-weighted</option></select></div><div class="field"><label for="band-width">Band view</label><select id="band-width"><option value="useful">Engineering bands</option><option value="300">300 Hz bands</option></select></div><p class="note" id="calibration-note"></p></aside>
+        <div class="results"><div class="metricrow"><div class="metric panel"><span>REFERENCE READING</span><strong id="baseline-value">—</strong><small id="baseline-label">—</small></div><div class="metric panel"><span>LARGEST ENERGY BAND</span><strong id="dominant-band">—</strong><small id="dominant-share">—</small></div><div class="metric panel"><span>FFT RESOLUTION</span><strong id="resolution">—</strong><small id="frequency-range">—</small></div></div><div class="panel plotpanel"><div class="panelhead"><h3>C-weighted frequency shape</h3><span>Relative to strongest bin · log frequency</span></div><div id="spectrum-chart" class="chart" role="img" aria-label="C-weighted FFT spectrum"></div></div><div class="panel"><div class="panelhead"><h3>Where the energy sits</h3><span>Relative shares of the exported spectrum</span></div><div id="bands-list" class="bands-list"></div></div></div></div>
     </section>
 
-    <section class="notice" aria-label="Model scope">
-      <span class="notice-icon" aria-hidden="true">i</span>
-      <div><strong>Scenario model, not a sound-level prediction</strong><p>The curves use relative export dB. Helmholtz losses use an idealized side-branch model; cone, perforation, and packing effects are an empirical approximation. Gas flow, engine coupling, and backpressure are not simulated.</p></div>
+    <section id="stage-2" class="stage" role="tabpanel" aria-labelledby="tab-2" hidden>
+      <div class="sectionhead"><div><span class="overline">GOAL → IDEAL CUTS</span><h2>Plan the attenuation</h2></div><p>The optimizer allocates cuts across frequency bands. It minimizes the number of treated bands first, then the sum of their requested dB cuts. Its solution is an acoustic target, not a muffler design.</p></div>
+      <div class="workspace"><aside class="controls panel"><h3>Sound goal</h3><div class="field"><label for="goal-db">Target <span>dBC</span></label><input id="goal-db" type="number" min="0" max="180" step="0.1" value="110"></div><div class="field"><label for="max-bands">Maximum treated bands</label><input id="max-bands" type="number" min="1" max="11" step="1" value="11"></div><div class="field"><label for="max-cut">Maximum cut per band <span>dB</span></label><input id="max-cut" type="number" min="1" max="60" step="1" value="24"></div><button type="button" class="primary" id="optimize">Calculate ideal cuts</button><p class="note">The calculation uses C-weighted FFT energy shares and the entered overall reading. It assumes the sound source and test setup stay the same.</p></aside><div class="results"><div class="metricrow"><div class="metric panel"><span>REFERENCE</span><strong id="opt-base">—</strong></div><div class="metric panel"><span>GOAL</span><strong id="opt-goal">—</strong></div><div class="metric panel"><span>OPTIMIZED RESULT</span><strong id="opt-result">—</strong><small id="opt-feasibility">—</small></div></div><div class="panel plotpanel"><div class="panelhead"><h3>Requested attenuation by band</h3><span>Idealized optimization · dB</span></div><div id="optimizer-chart" class="chart" role="img" aria-label="Ideal attenuation by frequency band"></div></div><div class="panel"><div class="panelhead"><h3>Priority bands</h3><button type="button" class="textbutton" id="export-plan">Export plan CSV</button></div><div id="optimizer-list" class="plan-list"></div></div></div></div>
     </section>
 
-    <section class="workspace" aria-labelledby="spectrum-title">
-      <div class="section-head"><div><p class="kicker">SPECTRUM</p><h2 id="spectrum-title">Input and modeled outlet</h2></div><span class="section-aside">Frequency on a logarithmic axis · levels in relative dB</span></div>
-      <p id="transfer-note" class="transfer-note" role="status" hidden></p>
-      <div class="chart-panel">
-        <div class="chart-toolbar">
-          <div class="legend" aria-hidden="true"><span><i class="legend-line input-line"></i>Input</span><span><i class="legend-line output-line"></i>Modeled outlet</span></div>
-          <label>View <select id="view-range"><option value="low">1–250 Hz</option><option value="mid" selected>20–2,000 Hz</option><option value="full">Full spectrum</option></select></label>
-        </div>
-        <svg id="spectrum-chart" viewBox="0 0 900 360" role="img" aria-label="Input and modeled outlet spectrum chart"></svg>
-        <p id="chart-hover" class="chart-hover" aria-live="polite">Move across the chart to inspect a frequency.</p>
-      </div>
-      <div class="readouts" aria-live="polite">
-        <div><span>Resonator A</span><strong id="a-readout">—</strong></div>
-        <div><span>Resonator B</span><strong id="b-readout">—</strong></div>
-        <div><span>At probe frequency</span><strong id="probe-readout">—</strong></div>
-      </div>
+    <section id="stage-3" class="stage" role="tabpanel" aria-labelledby="tab-3" hidden>
+      <div class="sectionhead"><div><span class="overline">GEOMETRY → SOUND SCENARIO</span><h2>Model a straight-through muffler</h2></div><p>Set the packed perforated core and two external side branches. The graph combines an experimental high-frequency packing trend with idealized narrowband resonator transmission loss.</p></div>
+      <div class="diagram panel"><div class="panelhead"><h3>Flow path and external resonators</h3><span id="diagram-caption">Dimensioned concept · not fabrication CAD</span></div><svg id="muffler-diagram" viewBox="0 0 1000 290" role="img" aria-label="Straight-through perforated muffler, Cerawool layer, quarter-wave branch, and Helmholtz branch"></svg><div class="diagram-key"><span><i style="background:#e7a16a"></i> Closed quarter-wave tube</span><span><i style="background:#80b6c6"></i> Sealed Helmholtz cavity and neck</span><span><i style="background:#9bcaad"></i> Cerawool around perforated core</span></div></div>
+      <div class="model-layout"><aside class="model-controls"><div class="panel controls"><h3>Gas and flow path</h3><div class="formgrid"><div class="field"><label for="gas-temp">Gas temperature <span>°C</span></label><input id="gas-temp" type="number" min="20" max="900" step="10" value="250"></div><div class="field"><label for="inlet-id">Inlet ID <span>mm</span></label><input id="inlet-id" type="number" min="10" max="200" step="1" value="49"></div><div class="field"><label for="outlet-id">Outlet ID <span>mm</span></label><input id="outlet-id" type="number" min="10" max="200" step="1" value="49"></div><div class="field"><label for="core-id">Core ID <span>mm</span></label><input id="core-id" type="number" min="10" max="200" step="1" value="49"></div></div></div>
+        <div class="panel controls"><h3>Packed perforated tube</h3><div class="formgrid"><div class="field"><label for="shell-id">Shell ID <span>mm</span></label><input id="shell-id" type="number" min="20" max="400" step="1" value="124"></div><div class="field"><label for="packed-length">Packed length <span>mm</span></label><input id="packed-length" type="number" min="50" max="1500" step="10" value="520"></div><div class="field"><label for="core-wall">Core wall <span>mm</span></label><input id="core-wall" type="number" min="0.5" max="8" step="0.1" value="1.5"></div><div class="field"><label for="open-area">Perforation open area <span>%</span></label><input id="open-area" type="number" min="1" max="70" step="1" value="30"></div><div class="field"><label for="hole-dia">Hole diameter <span>mm</span></label><input id="hole-dia" type="number" min="0.5" max="15" step="0.1" value="3"></div><div class="field"><label for="wool-thickness">Steel-wool barrier <span>mm</span></label><input id="wool-thickness" type="number" min="0" max="20" step="0.5" value="3"></div><div class="field"><label for="packing-factor">Cerawool fill factor <span>0–1</span></label><input id="packing-factor" type="number" min="0" max="1" step="0.05" value="0.7"></div><div class="field"><label for="packing-strength">Empirical packing peak <span>dB</span></label><input id="packing-strength" type="number" min="0" max="30" step="1" value="14"></div></div><p class="note">Packing peak is an adjustable assumption. The model has no measured Cerawool absorption coefficient or hot-flow calibration.</p></div>
+        <div class="panel controls"><h3>Quarter-wave branch</h3><label class="toggle"><input id="q-enabled" type="checkbox" checked> Include closed-end tube</label><div class="formgrid"><div class="field"><label for="q-id">Tube ID <span>mm</span></label><input id="q-id" type="number" min="5" max="100" step="1" value="22"></div><div class="field"><label for="q-length">Effective length <span>mm</span></label><input id="q-length" type="number" min="30" max="3000" step="10" value="300"></div><div class="field"><label for="q-q">Quality factor <span>assumed</span></label><input id="q-q" type="number" min="1" max="30" step="0.5" value="8"></div></div></div>
+        <div class="panel controls"><h3>Helmholtz branch</h3><label class="toggle"><input id="h-enabled" type="checkbox" checked> Include sealed neck and cavity</label><div class="formgrid"><div class="field"><label for="h-neck-id">Neck ID <span>mm</span></label><input id="h-neck-id" type="number" min="5" max="100" step="1" value="22"></div><div class="field"><label for="h-neck-length">Effective neck length <span>mm</span></label><input id="h-neck-length" type="number" min="10" max="3000" step="5" value="210"></div><div class="field"><label for="h-cavity-id">Cavity ID <span>mm</span></label><input id="h-cavity-id" type="number" min="30" max="400" step="1" value="127"></div><div class="field"><label for="h-cavity-length">Clear cavity length <span>mm</span></label><input id="h-cavity-length" type="number" min="30" max="1500" step="5" value="300"></div><div class="field"><label for="h-q">Quality factor <span>assumed</span></label><input id="h-q" type="number" min="1" max="30" step="0.5" value="8"></div></div></div></aside>
+      <div class="results"><div class="metricrow"><div class="metric panel"><span>QUARTER-WAVE CENTER</span><strong id="q-center">—</strong></div><div class="metric panel"><span>HELMHOLTZ CENTER</span><strong id="h-center">—</strong><small id="h-volume">—</small></div><div class="metric panel"><span>ESTIMATED OUTPUT</span><strong id="model-output">—</strong><small id="model-goal">—</small></div></div><div class="panel plotpanel"><div class="panelhead"><h3>Modeled attenuation curve</h3><span>Estimated frequency loss · dB</span></div><div class="legend"><span><i style="background:#9bcaad"></i> Packing</span><span><i style="background:#e7a16a"></i> Quarter-wave</span><span><i style="background:#80b6c6"></i> Helmholtz</span><span><i style="background:#edf1ee"></i> Combined</span></div><div id="model-chart" class="chart" role="img" aria-label="Estimated attenuation curve by frequency"></div></div><div class="panel plotpanel"><div class="panelhead"><h3>Expected sound shape</h3><span>Relative C-weighted level · dB</span></div><div class="legend"><span><i style="background:#80b6c6"></i> Straight pipe</span><span><i style="background:#e7a16a"></i> Modeled output</span></div><div id="output-chart" class="chart" role="img" aria-label="Estimated output spectrum"></div></div><div class="panel"><div class="panelhead"><h3>Model readout</h3><button class="textbutton" id="export-model" type="button">Export curve CSV</button></div><div id="model-notes" class="readout"></div></div></div></div>
     </section>
-
-    <section class="workspace" aria-labelledby="input-title">
-      <div class="section-head"><div><p class="kicker">SOURCE</p><h2 id="input-title">Choose a frequency map</h2></div><span class="section-aside">Audacity TSV, CSV, or two numeric columns</span></div>
-      <div class="source-panel">
-        <div class="source-grid">
-          <label>Starting spectrum
-            <select id="preset">
-              <option value="straight">Straight pipe export</option>
-              <option value="free">Free Panda muffler export</option>
-              <option value="cone">Cone muffler export</option>
-              <option value="taped">Half-outlet taped cone export</option>
-              <option value="custom">Custom pasted or uploaded map</option>
-            </select>
-          </label>
-          <label>Input stage
-            <select id="stage">
-              <option value="before">Before packed muffler: model packing + cones + resonators</option>
-              <option value="after">After current muffler: model resonators only</option>
-            </select>
-          </label>
-          <label>Probe frequency, Hz
-            <input id="probe" type="number" min="1" max="24000" step="1" value="94">
-          </label>
-        </div>
-        <details>
-          <summary>Paste or upload your own spectrum</summary>
-          <div class="import-area">
-            <label for="spectrum-input">Frequency (Hz), level (dB)</label>
-            <textarea id="spectrum-input" rows="7" spellcheck="false" placeholder="Frequency (Hz)  Level (dB)&#10;50  -30.2&#10;100  -32.5&#10;200  -35.1"></textarea>
-            <div class="actions"><button id="apply-spectrum" class="primary" type="button">Apply pasted map</button><label class="file-button secondary">Choose .txt or .csv<input id="spectrum-file" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv"></label><button id="download-csv" class="secondary" type="button">Download modeled CSV</button></div>
-            <p id="input-status" class="status" role="status">Files are parsed in your browser and are not uploaded.</p>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <section class="workspace" aria-labelledby="geometry-title">
-      <div class="section-head"><div><p class="kicker">GEOMETRY</p><h2 id="geometry-title">Packed muffler and cones</h2></div><span class="section-aside">Defaults use your 49 mm pipe, 127 mm housing ID, and 520 mm length</span></div>
-      <div class="control-panel"><div id="main-controls" class="control-grid"></div></div>
-    </section>
-
-    <section class="workspace" aria-labelledby="resonators-title">
-      <div class="section-head"><div><p class="kicker">LOW FREQUENCY</p><h2 id="resonators-title">Side-branch resonators</h2></div><span class="section-aside">Cavities are sealed; the 49 mm main passage remains open</span></div>
-      <div class="resonator-grid">
-        <div class="control-panel"><div class="resonator-head"><h3>Resonator A</h3><label class="switch"><input id="a-enabled" type="checkbox" checked>Include</label></div><div id="a-controls" class="control-grid"></div></div>
-        <div class="control-panel"><div class="resonator-head"><h3>Resonator B</h3><label class="switch"><input id="b-enabled" type="checkbox">Include</label></div><div id="b-controls" class="control-grid"></div></div>
-      </div>
-    </section>
-
-    <section class="workspace methods" aria-labelledby="methods-title">
-      <div class="section-head"><div><p class="kicker">MODEL NOTES</p><h2 id="methods-title">What the curves mean</h2></div></div>
-      <div class="method-grid">
-        <article><h3>Helmholtz frequency</h3><p><code>f₀ = c/(2π) √[Aₙ/(V Lₑ)]</code></p><p>Cavity volume, neck area, and effective neck length set the center frequency. The loss-Q control changes the estimated depth and width. Installed tuning changes with hot gas and flow.</p></article>
-        <article><h3>Packed cone response</h3><p><code>S(x) = πD(x)²/4</code> &nbsp; <code>Z(x) = ρc/S(x)</code></p><p>A perforated cone has no single resonance equation. The site uses your free-muffler versus straight-pipe exports for the high-frequency baseline, then applies a small geometry and coupling modifier.</p></article>
-        <article><h3>What to test next</h3><p>Compare output spectra and dBC at the same RPM, load, meter position, and settings. Check pressure before the muffler: a sealed, flush side branch avoids a deliberate steady-flow restriction, but its junction and reflected pulses can affect the engine.</p></article>
-      </div>
-      <details class="equations"><summary>Show the loss equations and assumptions</summary><div><p><code>Aₙ = πdₙ²/4</code>, <code>V = πDᵢ²Lᵥ/4</code>, <code>Lₑ = Lₙ + 0.85dₙ</code>. The site subtracts a simplified side-branch transmission loss: <code>TL = 10 log₁₀{[(R + Z₀/2)² + X²]/[R² + X²]}</code>, where <code>R = ω₀(Lₑ/Aₙ)/Q</code>, <code>X = ωLₑ/Aₙ − c²/(ωV)</code>, <code>Z₀ = c/Aₚ</code>, and <code>ω = 2πf</code>. Each branch is capped at 24 dB in the display.</p><p>For the packed section, the free-muffler versus straight-pipe octave differences set a frequency-dependent baseline. Packing depth, perforation open area and hole size scale that baseline. The cone contribution is an additional bounded trend centered on <code>fᶜ = c/(2πLcone)</code>. These scaling terms are design heuristics; they have not been fitted to measured cone modifications.</p></div></details>
-      <p class="source-links">Model references: <a href="https://mae.osu.edu/sites/default/files/2021-12/J67.pdf" target="_blank" rel="noopener">exhaust resonator study</a> · <a href="https://ntrs.nasa.gov/api/citations/19930083819/downloads/19930083819.pdf" target="_blank" rel="noopener">NACA side-branch analysis</a> · <a href="https://saemobilus.sae.org/papers/a-basic-study-acoustic-response-non-symmetric-perforated-duct-mufflers-2011-37-0023" target="_blank" rel="noopener">perforated-duct study</a>.</p>
-    </section>
-  </main>
-  <footer><span>EXHAUST SPECTRUM STUDIO</span><span>Local calculations · prototype decisions require measured validation</span></footer>
-</body>
-</html>
+    <section id="advanced" class="advanced"><div class="sectionhead"><div><span class="overline">EXISTING WORKSPACES</span><h2>Continue with deeper analysis</h2></div><p>The previous tools remain available for RPM sweeps, cone scenarios, and detailed resonator packaging.</p></div><div class="advanced-grid"><a class="advanced-card panel" href="analysis/"><span>RPM / FFT</span><h3>Measured analysis</h3><p>Import Excel or CSV across RPM, inspect the 3D frequency surface, apply attenuation curves, optimize 300 Hz brackets, and export Ansys pressure inputs.</p><b>Open measured analysis</b></a><a class="advanced-card panel" href="classic.html"><span>CONES / CAVITIES</span><h3>Original scenario model</h3><p>Compare the original four exhaust spectra, two perforated cones, packing assumptions, and two separate Helmholtz side branches. Import or paste a frequency map.</p><b>Open scenario model</b></a><a class="advanced-card panel" href="resonator-tuning-lab.html"><span>PACKAGING / GEOMETRY</span><h3>Resonator tuning lab</h3><p>Sweep quarter-wave and Helmholtz dimensions, compare separate and shared-neck layouts, inspect a scaled side view, and export the candidate data.</p><b>Open tuning lab</b></a></div></section>
+    <section id="method" class="method panel"><h2>How to read the output</h2><div class="methodgrid"><p><b>Measured input.</b> The external meter anchors the overall level. With LCeq from the same interval, band levels can be approximately normalized. A peak or maximum reading anchors only a scenario estimate; Audacity’s averaged FFT does not identify band peak dBC.</p><p><b>Ideal cuts.</b> Stage 2 finds a mathematical attenuation allocation. It does not account for package size, backpressure, interaction between resonators, or material limits.</p><p><b>Physical model.</b> Stage 3 uses plane-wave side-branch equations and a heuristic packed-core trend. Its curve and overall output are estimates, not a validated insertion-loss test or a guarantee of meeting the goal.</p></div><p class="source">Built-in example: <code>11kStraightpipe121.1dBCPeak.txt</code> from the corrected 11k muffler test set. All calculations run in this browser; imported FFT files stay on this computer.</p></section>
+  </main><footer class="wrap footer"><span>EXHAUST SOUND LAB · BROWSER-LOCAL WORKSPACE</span><span>Review against on-car measurements before fabrication.</span></footer>
+</body></html>
