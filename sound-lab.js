@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const BAND_EDGES = [0,150,300,500,800,1200,2000,3500,6000,10000,16000,24000];
-  const state = { fft: window.DEFAULT_FFT.map(([frequency,level]) => ({frequency,level})), source: 'Built-in corrected 11k straight pipe', plan: null, model: null, search: null };
+  const state = { fft: window.DEFAULT_FFT.map(([frequency,level]) => ({frequency,level})), source: 'Built-in corrected 11k straight pipe', plan: null, model: null, search: null, searchAbort: null, searchRunId: 0 };
   const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
   const fmt = (n,d=1) => Number.isFinite(n) ? n.toFixed(d) : '—';
   const val = id => Number($(id).value);
@@ -68,8 +68,23 @@
     return {curves,c,rho,depth,knee,packingScale,qF,hF,v,overallCut,output,velocityRatio:area(p.inlet)/area(p.outlet)};
   }
   function diagram(p,m){
-    const shellH=clamp(p.shell*1.02,72,135),coreH=clamp(p.core*.9,24,70),shellY=142-shellH/2,coreY=142-coreH/2,qColor=p.qOn?'#e7a16a':'#536c76',hColor=p.hOn?'#80b6c6':'#536c76';
-    $('muffler-diagram').innerHTML=`<defs><pattern id="perf" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="2.2" fill="#e7a16a"/></pattern><pattern id="wool" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#8eaaa8" stroke-width="2"/></pattern></defs><path d="M38 142H174M804 142H962" stroke="#9ab6be" stroke-width="${coreH}" fill="none"/><rect x="174" y="${shellY}" width="630" height="${shellH}" rx="14" fill="#263a43" stroke="#90a8ae" stroke-width="3"/><rect x="188" y="${shellY+9}" width="602" height="${shellH-18}" fill="url(#wool)" opacity=".45"/><rect x="174" y="${coreY-5}" width="630" height="${coreH+10}" fill="#30444d" stroke="#a8c6c9" stroke-width="2"/><rect x="180" y="${coreY-5}" width="618" height="${coreH+10}" fill="url(#perf)"/><rect x="174" y="${coreY+5}" width="630" height="${coreH-10}" fill="#0b151b"/><path d="M37 142H961" stroke="#e7a16a" stroke-width="2" stroke-dasharray="9 7"/><path d="M267 ${coreY}V30h130" fill="none" stroke="${qColor}" stroke-width="18" stroke-linejoin="round"/><path d="M397 14V46" stroke="${qColor}" stroke-width="8"/><path d="M575 ${coreY}V39h60" fill="none" stroke="${hColor}" stroke-width="16" stroke-linejoin="round"/><rect x="635" y="12" width="120" height="55" rx="6" fill="#1a2d36" stroke="${hColor}" stroke-width="3"/><text x="40" y="209" fill="#a4b6bc" font-size="15">INLET ${fmt(p.inlet,0)} mm ID</text><text x="800" y="209" fill="#a4b6bc" font-size="15">OUTLET ${fmt(p.outlet,0)} mm ID</text><text x="400" y="250" fill="#edf1ee" font-size="16" text-anchor="middle">${fmt(p.length,0)} mm packed core · ${fmt(m.depth,0)} mm Cerawool depth</text><text x="220" y="16" fill="${qColor}" font-size="15">QUARTER-WAVE ${fmt(m.qF,0)} Hz</text><text x="550" y="96" fill="${hColor}" font-size="15">HELMHOLTZ ${fmt(m.hF,0)} Hz</text><text x="492" y="168" fill="#a4b6bc" font-size="15" text-anchor="middle">PERFORATED STRAIGHT-THROUGH TUBE</text>`;
+    const shellH=clamp(p.shell*1.02,72,135),coreH=clamp(p.core*.9,24,70),shellY=160-shellH/2,coreY=160-coreH/2,qColor=p.qOn?'#e7a16a':'#536c76',hColor=p.hOn?'#80b6c6':'#536c76';
+    $('muffler-diagram').innerHTML=`<defs><pattern id="perf" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="2.2" fill="#e7a16a"/></pattern><pattern id="wool" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0" stroke="#8eaaa8" stroke-width="2"/></pattern></defs>
+      <path d="M25 160H255M745 160H980" stroke="#9ab6be" stroke-width="${coreH}" fill="none"/>
+      <rect x="255" y="${shellY}" width="490" height="${shellH}" rx="14" fill="#263a43" stroke="#90a8ae" stroke-width="3"/>
+      <rect x="268" y="${shellY+9}" width="464" height="${shellH-18}" fill="url(#wool)" opacity=".45"/>
+      <rect x="255" y="${coreY-5}" width="490" height="${coreH+10}" fill="#30444d" stroke="#a8c6c9" stroke-width="2"/>
+      <rect x="261" y="${coreY-5}" width="478" height="${coreH+10}" fill="url(#perf)"/>
+      <rect x="255" y="${coreY+5}" width="490" height="${coreH-10}" fill="#0b151b"/>
+      <path d="M25 160H980" stroke="#e7a16a" stroke-width="2" stroke-dasharray="9 7"/>
+      <path d="M125 ${coreY}V55H215" fill="none" stroke="${qColor}" stroke-width="16" stroke-linejoin="round"/><path d="M215 43V67" stroke="${qColor}" stroke-width="8"/>
+      <path d="M850 ${coreY}V84" fill="none" stroke="${hColor}" stroke-width="16"/><rect x="782" y="26" width="136" height="58" rx="6" fill="#1a2d36" stroke="${hColor}" stroke-width="3"/>
+      <text x="72" y="21" fill="${qColor}" font-size="14">EXTERNAL Q TUBE</text><text x="780" y="19" fill="${hColor}" font-size="14">EXTERNAL H CAVITY</text>
+      <text x="25" y="220" fill="#a4b6bc" font-size="14">INLET ${fmt(p.inlet,0)} mm ID</text><text x="795" y="220" fill="#a4b6bc" font-size="14">OUTLET ${fmt(p.outlet,0)} mm ID</text>
+      <text x="500" y="240" fill="#a4b6bc" font-size="14" text-anchor="middle">STRAIGHT-THROUGH PERFORATED CORE</text>
+      <text x="500" y="272" fill="#edf1ee" font-size="15" text-anchor="middle">${fmt(p.length,0)} mm packed muffler · ${fmt(m.depth,0)} mm Cerawool depth</text>
+      <text x="28" y="270" fill="${qColor}" font-size="14">${p.qOn?`${fmt(m.qF,0)} Hz · Ø${fmt(p.qId,0)} × ${fmt(p.qLength,0)} mm`:'Quarter-wave off'}</text>
+      <text x="754" y="270" fill="${hColor}" font-size="14">${p.hOn?`${fmt(m.hF,0)} Hz · ${fmt(m.v*1000,2)} L`:'Helmholtz off'}</text>`;
   }
   function updateModel(){
     try{const p=modelParams(),{bins}=spectrum(),m=model(bins,p);state.model={params:p,...m};$('q-center').textContent=p.qOn?`${fmt(m.qF,0)} Hz`:'Off';$('h-center').textContent=p.hOn?`${fmt(m.hF,0)} Hz`:'Off';$('h-volume').textContent=`${fmt(m.v*1000,2)} L clear cavity`;$('model-output').textContent=Number.isFinite(m.output)?`${fmt(m.output)} dBC`:'—';$('model-goal').textContent=Number.isFinite(m.output)?`${fmt(m.overallCut)} dB modeled cut · ${m.output<=val('goal-db')?'at/below':'above'} ${fmt(val('goal-db'))} dBC goal`:`${fmt(m.overallCut)} dB modeled cut · enter matching dBC in stage 1`;
@@ -81,13 +96,26 @@
   function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
   function exportPlan(){if(!state.plan)updateOptimizer();if(!state.plan)return;const p=state.plan;const lines=['band_lo_hz,band_hi_hz,relative_energy_share,ideal_cut_db,reference_dbc,goal_dbc,estimated_result_dbc,feasible',...p.groups.map(g=>[g.lo,g.hi,(g.energy/sum(p.groups.map(x=>x.energy))).toFixed(7),(p.cuts.get(g.label)||0).toFixed(3),p.base,p.goal,p.output.toFixed(2),p.feasible].join(','))];download('ideal-attenuation-plan.csv',lines.join('\r\n'));}
   function exportModel(){if(!state.model)return;const m=state.model,p=m.params,reference=val('meter-db')>0?val('meter-db'):'unavailable';const lines=[`# model=scenario; source=${state.source}; meter_type=${$('meter-type').value}; reference_dbc=${reference}; gas_temp_c=${p.temp}`, 'frequency_hz,packing_estimate_db,quarter_wave_ideal_db,helmholtz_ideal_db,combined_estimate_db,relative_input_db,relative_output_db',...m.curves.map(x=>[x.frequency,x.packing,x.q,x.h,x.total,x.level,x.level-x.total].map(n=>Number(n).toFixed(4)).join(','))];download('muffler-scenario-curve.csv',lines.join('\r\n'));}
-  function clearSearch(){state.search=null;$('search-results').innerHTML='';$('search-summary').textContent='Inputs changed. Generate options to compare modeled output and geometry.';}
-  function runSearch(){
+  function clearSearch(){state.searchAbort?.abort();state.searchAbort=null;state.searchRunId++;state.search=null;$('search-results').innerHTML='';$('search-progress').hidden=true;$('search-run').disabled=false;$('search-stop').disabled=true;$('search-summary').textContent='Inputs changed. Optimize to compare modeled output and geometry.';}
+  function drawSearchProgress(history,goal,total){
+    const width=600,height=145,left=47,right=12,top=14,bottom=27;
+    const values=history.map(x=>x.bestOutput),low=Math.floor(Math.min(goal,...values)-1),high=Math.ceil(Math.max(goal,...values)+1);
+    const x=n=>left+(n/total)*(width-left-right),y=n=>top+(high-n)/(high-low)*(height-top-bottom);
+    const points=history.map(item=>`${fmt(x(item.evaluated),1)},${fmt(y(item.bestOutput),1)}`).join(' ');
+    $('search-progress-chart').innerHTML=`<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><line x1="${left}" y1="${y(goal)}" x2="${width-right}" y2="${y(goal)}" stroke="#9bcaad" stroke-dasharray="5 5"/><text x="${left-5}" y="${y(goal)+4}" text-anchor="end">${fmt(goal,1)}</text><polyline fill="none" stroke="#e7a16a" stroke-width="3" points="${points}"/><text x="${left}" y="${height-5}">0 trials</text><text x="${width-right}" y="${height-5}" text-anchor="end">${total} trials</text></svg>`;
+  }
+  async function runSearch(){
+    clearSearch();const runId=state.searchRunId;
     try{
-      const raw=$('search-seed').value.trim(),seed=Number(raw),count=val('search-count'),maxLength=val('search-max-length'),maxShell=val('search-max-shell'),reference=val('meter-db'),goal=val('goal-db'),params=modelParams();
+      const raw=$('search-seed').value.trim(),seed=Number(raw),count=val('search-count'),maxLength=val('search-max-length'),maxShell=val('search-max-shell'),reference=val('meter-db'),goal=val('search-goal'),params=modelParams();
       if(!raw||!Number.isSafeInteger(seed))throw Error('Enter a whole-number seed.');
       const {bins}=spectrum();model(bins,params);
-      const options=window.SoundLabSearch.search({bins,params,reference,goal,seed,count,maxLength,maxShell,model});
+      const limits={qIdMin:val('q-id-min'),qIdMax:val('q-id-max'),qLengthMin:val('q-length-min'),qLengthMax:val('q-length-max'),hNeckMin:val('h-neck-min'),hNeckMax:val('h-neck-max'),hNeckLengthMin:val('h-neck-length-min'),hNeckLengthMax:val('h-neck-length-max'),hCavityMin:val('h-cavity-min'),hCavityMax:val('h-cavity-max'),hCavityLengthMin:val('h-cavity-length-min'),hCavityLengthMax:val('h-cavity-length-max'),hVolumeMax:val('h-volume-max')};
+      const controller=new AbortController();state.searchAbort=controller;const history=[];
+      $('search-progress').hidden=false;$('search-progress-bar').value=0;$('search-best').textContent='—';$('search-gap').textContent='Searching geometry combinations…';$('search-count-progress').textContent='0 / 4800 trials';$('search-progress-chart').innerHTML='';$('search-run').disabled=true;$('search-stop').disabled=false;
+      const onProgress=sample=>{if(runId!==state.searchRunId)return;history.push(sample);$('search-best').textContent=`${fmt(sample.bestOutput,2)} dBC`;$('search-gap').textContent=sample.bestOutput<=goal?`${fmt(goal-sample.bestOutput,2)} dB below ${fmt(goal)} dBC target`:`${fmt(sample.bestOutput-goal,2)} dB above ${fmt(goal)} dBC target`;$('search-count-progress').textContent=`${sample.evaluated} / ${sample.total} trials`;$('search-progress-bar').max=sample.total;$('search-progress-bar').value=sample.evaluated;drawSearchProgress(history,goal,sample.total);};
+      const options=await window.SoundLabSearch.search({bins,params,reference,goal,seed,count,maxLength,maxShell,limits,model,onProgress,signal:controller.signal});
+      if(runId!==state.searchRunId)return;
       state.search=options;
       const reached=options.filter(x=>x.meetsGoal).length;
       $('search-summary').textContent=`Seed ${seed} · ${options.length} distinct options · ${reached} modeled at or below ${fmt(goal)} dBC. All include a packed perforated muffler. Search scores favor reaching the goal, then a smaller package.`;
@@ -96,7 +124,8 @@
         return `<article class="search-card"><div class="search-card-head"><div><span class="overline">OPTION ${i+1} / ${esc(branches)}</span><h3>${esc(branches)}</h3></div><span>${x.meetsGoal?'GOAL MET':'ABOVE GOAL'}</span></div><div class="level">${fmt(x.output,2)} dBC</div><p class="goal-state ${x.meetsGoal?'meets':''}">${fmt(x.cut,2)} dB modeled reduction · ${x.meetsGoal?`${fmt(goal-x.output,2)} dB below`:`${fmt(x.output-goal,2)} dB above`} goal</p><dl class="search-specs"><div><dt>Packed muffler</dt><dd>${fmt(p.length,0)} mm × Ø${fmt(p.shell,0)} mm ID</dd></div><div><dt>Perforations / fill</dt><dd>${fmt(p.open,0)}% open · Ø${fmt(p.hole)} mm · ${fmt(p.fill,2)} fill</dd></div><div><dt>Quarter-wave</dt><dd>${p.qOn?`${fmt(x.qHz,0)} Hz · Ø${fmt(p.qId,0)} × ${fmt(p.qLength,0)} mm · Q ${fmt(p.qQ)}`:'Off'}</dd></div><div><dt>Helmholtz</dt><dd>${p.hOn?`${fmt(x.hHz,0)} Hz · ${fmt(x.cavityLiters,2)} L cavity Ø${fmt(p.hCavity,0)} × ${fmt(p.hCavityLength,0)} mm · neck Ø${fmt(p.hNeck,0)} × ${fmt(p.hNeckLength,0)} mm · Q ${fmt(p.hQ)}`:'Off'}</dd></div></dl><button class="secondary" type="button" data-apply-option="${i}">Load into model</button></article>`;
       }).join('');
       status(`${options.length} seeded muffler candidates generated. Their output is an experimental scenario estimate.`);
-    }catch(e){state.search=null;$('search-results').innerHTML='';$('search-summary').textContent=e.message;status(e.message,true);}
+    }catch(e){if(runId!==state.searchRunId)return;state.search=null;$('search-results').innerHTML='';$('search-summary').textContent=e.message;status(e.message,e.message!=='Search stopped.');}
+    finally{if(runId===state.searchRunId){state.searchAbort=null;$('search-run').disabled=false;$('search-stop').disabled=true;}}
   }
   function applySearch(index){
     const p=state.search?.[index]?.params;if(!p)return;
@@ -111,7 +140,10 @@
   $('fft-file').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const rows=parseAudacity(await f.text());state.fft=rows;state.source=f.name;$('meter-db').value='';$('source-kind').textContent='IMPORTED RECORDING';$('source-title').textContent=f.name;$('source-details').textContent=`${rows.length} Audacity bins · add matching dBC reading`;refresh();status(`${f.name}: ${rows.length} frequency rows loaded. Add its matching meter reading.`);}catch(err){status(err.message,true);}e.target.value='';});
   $('restore-default').addEventListener('click',()=>{state.fft=window.DEFAULT_FFT.map(([frequency,level])=>({frequency,level}));state.source='Built-in corrected 11k straight pipe';$('meter-db').value='121.1';$('meter-type').value='peak';$('fft-weighting').value='z';$('source-kind').textContent='BUILT-IN EXAMPLE';$('source-title').textContent='11k straight pipe';$('source-details').innerHTML='511 Audacity bins · 46.875 Hz spacing<br>Recorded external meter peak: 121.1 dBC';refresh();status('Built-in corrected 11k straight-pipe recording restored.');});
   $('optimize').addEventListener('click',()=>{updateOptimizer();status(state.plan?.feasible?'Ideal frequency cuts calculated.':'The goal cannot be reached within the selected band and cut limits.',!state.plan?.feasible);});
+  $('goal-db').addEventListener('input',()=>{$('search-goal').value=$('goal-db').value;});
+  $('search-goal').addEventListener('input',()=>{$('goal-db').value=$('search-goal').value;});
   $('search-run').addEventListener('click',runSearch);
+  $('search-stop').addEventListener('click',()=>state.searchAbort?.abort());
   $('search-results').addEventListener('click',e=>{const button=e.target.closest('[data-apply-option]');if(button)applySearch(Number(button.dataset.applyOption));});
   $('export-plan').addEventListener('click',exportPlan);$('export-model').addEventListener('click',exportModel);
   document.querySelectorAll('input[type=number],select,input[type=checkbox]').forEach(el=>{el.addEventListener('input',refresh);el.addEventListener('change',refresh);});

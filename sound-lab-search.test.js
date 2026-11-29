@@ -15,14 +15,14 @@ const model = (_bins, p) => {
 const input = { bins: [{ frequency: 100, energy: 1 }], params,
   reference: 121.1, goal: 110, count: 4, model };
 
-test('seeded search repeats exactly and different seeds explore different geometry', () => {
-  const a = search({ ...input, seed: 2027 });
-  assert.deepEqual(a, search({ ...input, seed: 2027 }));
-  assert.notDeepEqual(a, search({ ...input, seed: 2028 }));
+test('seeded search repeats exactly and different seeds explore different geometry', async () => {
+  const a = await search({ ...input, seed: 2027, trials: 120 });
+  assert.deepEqual(a, await search({ ...input, seed: 2027, trials: 120 }));
+  assert.notDeepEqual(a, await search({ ...input, seed: 2028, trials: 120 }));
 });
 
-test('every option has a packed muffler and at least one branch', () => {
-  const options = search({ ...input, seed: 5 });
+test('every option has a packed muffler and at least one separate branch', async () => {
+  const options = await search({ ...input, seed: 5, trials: 240 });
   assert.equal(options.length, 4);
   assert.ok(options.some(x => x.mode === 'quarter'));
   assert.ok(options.some(x => x.mode === 'helmholtz'));
@@ -34,8 +34,34 @@ test('every option has a packed muffler and at least one branch', () => {
   }
 });
 
-test('rejects an unusable reference, seed, or package limit', () => {
-  assert.throws(() => search({ ...input, reference: 0, seed: 1 }), /matching dBC/);
-  assert.throws(() => search({ ...input, seed: 1.5 }), /whole number/);
-  assert.throws(() => search({ ...input, params: { ...params, core: 190 }, seed: 1 }), /no room/);
+test('resonator bounds constrain every generated branch geometry', async () => {
+  const limits = { qIdMin: 25, qIdMax: 25, qLengthMin: 400, qLengthMax: 400,
+    hNeckMin: 12, hNeckMax: 12, hNeckLengthMin: 60, hNeckLengthMax: 60,
+    hCavityMin: 100, hCavityMax: 100, hCavityLengthMin: 240, hCavityLengthMax: 240,
+    hVolumeMax: 2 };
+  const options = await search({ ...input, seed: 7, limits, trials: 240 });
+  for (const item of options) {
+    if (item.params.qOn) assert.equal(item.params.qLength, 400);
+    if (item.params.qOn) assert.equal(item.params.qId, 25);
+    if (item.params.hOn) assert.deepEqual([item.params.hNeck,item.params.hNeckLength,item.params.hCavity,item.params.hCavityLength],[12,60,100,240]);
+    if (item.params.hOn) assert.ok(item.cavityLiters <= limits.hVolumeMax);
+  }
+});
+
+test('progress reports monotonically improving modeled level and supports stopping', async () => {
+  const updates=[];
+  await search({ ...input, seed: 2, trials: 80, batchSize: 10, onProgress: value => updates.push(value) });
+  assert.equal(updates.at(-1).evaluated, 80);
+  for (let i=1;i<updates.length;i++) assert.ok(updates[i].bestOutput <= updates[i-1].bestOutput);
+  const controller=new AbortController();
+  await assert.rejects(search({ ...input, seed: 2, trials: 80, batchSize: 10, signal: controller.signal,
+    onProgress: () => controller.abort() }), /Search stopped/);
+});
+
+test('rejects an unusable reference, seed, package limit, or reversed branch bounds', async () => {
+  await assert.rejects(search({ ...input, reference: 0, seed: 1 }), /matching dBC/);
+  await assert.rejects(search({ ...input, seed: 1.5 }), /whole number/);
+  await assert.rejects(search({ ...input, params: { ...params, core: 190 }, seed: 1 }), /no room/);
+  await assert.rejects(search({ ...input, limits: { qLengthMin: 800, qLengthMax: 200 }, seed: 1 }), /quarter-wave effective length/);
+  await assert.rejects(search({ ...input, limits: { hVolumeMax: 0.01 }, seed: 1 }), /maximum cavity volume/);
 });
