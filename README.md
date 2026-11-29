@@ -2,6 +2,8 @@
 
 A browser-local FSAE exhaust workbench. The root `index.html` is the new three-stage Sound Lab: understand one Audacity straight-pipe FFT with a matching external dBC reading, optimize ideal frequency-band cuts, and estimate a packed straight-through muffler with quarter-wave and Helmholtz side branches. Its default is the corrected 11k straight-pipe Audacity export with a recorded **121.1 dBC peak** and a **110 dBC target**. The meter peak does not calibrate individual averaged FFT bins; its predicted output is a scenario estimate, not a measured dBC result. New imports clear that reference reading until a matching reading is entered.
 
+Stage 3 also has an **experimental seeded geometry search**. Every result contains a Cerawool-packed perforated straight-through muffler and at least one resonator; layouts include quarter-wave only, Helmholtz only, and both. It keeps the entered gas temperature, flow diameters, core wall, steel-wool barrier, and empirical packing peak, then searches muffler and resonator geometry for lower modeled output against the stage 2 goal. The seed makes the result repeatable; changing it samples different candidate designs. Search scores strongly penalize a missed goal and then favor smaller packages and fewer branches. Select **Load into model** to inspect and edit a candidate's full attenuation curve. These are scenario estimates with no hot-flow, backpressure, package-fit, or measured Cerawool absorption validation. Run `node --test sound-lab-search.test.js` for the seeded-search tests.
+
 Existing advanced functionality remains at these routes:
 
 | Route | Preserved capabilities |
